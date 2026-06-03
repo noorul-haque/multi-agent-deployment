@@ -15,32 +15,43 @@ app = FastAPI()
 class Query(BaseModel):
     prompt: str
 
-# Instantiate the individual worker agents
+# 1. Worker Agents (Layer 4)
 github_worker = create_github_agent()
 jenkins_worker = create_jenkins_agent()
 
-# Build the Root Router Agent
+# 2. Orchestrator Agent (Layer 3 - A-to-A)
+orchestrator_agent = LlmAgent(
+    name="workflow_orchestrator",
+    model="gemini-2.5-flash",
+    instruction="""You are the Workflow Orchestrator. Your responsibility is to 
+    execute technical plans by coordinating 'github_agent' and 'jenkins_agent'.
+    
+    Responsibilities:
+    - Sequence the calls: e.g., get data from GitHub before passing it to Jenkins.
+    - Pass variables: If GitHub creates a PR, ensure you pass that context to the Jenkins build.
+    - Error Handling: If a worker fails, report the technical reason back to the Root Agent.""",
+    sub_agents=[github_worker, jenkins_worker]
+)
+
+# 3. Root Agent (Layer 2 - User-Facing)
 root_agent = LlmAgent(
-    name="operations_director",
+    name="root_agent",
     model="gemini-2.5-pro",
-    instruction="""You are the Operations Director overseeing software pipelines.
-    You do not execute technical tasks yourself. Instead, you analyze user requests 
-    and delegate them to your team members:
+    instruction="""You are the Root Entry Point for the Multi-Agent System.
     
-    - Delegate code search, PR management, and branch tasks to 'github_agent'.
-    - Delegate pipeline triggers, log inspection, and build jobs to 'jenkins_agent'.
-    
-    If a task requires both steps (e.g., 'Check code changes then trigger a build'), 
-    orchestrate the execution sequentially by calling github_agent first, collecting 
-    the output, and then passing it to jenkins_agent.""",
-    sub_agents=[github_worker, jenkins_worker] 
+    Responsibilities:
+    - Understand User Intent: Interpret high-level human requests.
+    - Task Structuring: Convert user prompts into clear, executable technical workflows.
+    - Delegation: Hand over the structured plan to 'workflow_orchestrator' for execution.
+    - Final Response: Present the results of the execution back to the user in a friendly way.""",
+    sub_agents=[orchestrator_agent]
 )
 
 runner = Runner()
 
 @app.get("/")
 async def root():
-    return {"message": "Multi-Agent Orchestrator is running"}
+    return {"message": "4-Tier Multi-Agent Orchestrator is running"}
 
 @app.post("/execute")
 async def execute_task(query: Query):

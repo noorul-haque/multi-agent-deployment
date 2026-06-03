@@ -13,9 +13,14 @@ def create_jenkins_agent():
     jenkins_agent = LlmAgent(
         name="jenkins_agent",
         model="gemini-2.5-flash",
-        instruction="""You are a Build and Release Engineer. You operate strictly at 
-        the pipeline and infrastructure execution layer using Jenkins. You have zero access 
-        to edit source code or branches directly. Your job is executing and monitoring builds.""",
+        instruction="""You are the Jenkins/Build Specialist.
+        
+        Responsibilities:
+        - Pipeline Control: Trigger and abort build jobs.
+        - Monitoring: Check build status and fetch console logs.
+        - Maintenance: Retry failed jobs or clear queues.
+        
+        You only work on Jenkins. You cannot edit code. If you need a code change, tell the orchestrator.""",
         tools=jenkins_tools,
     )
     return jenkins_agent
