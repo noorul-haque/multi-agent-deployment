@@ -1,0 +1,6 @@
+google-adk>=2.0.0
+mcp[cli]>=1.5.0
+uvicorn
+fastapi
+pydantic
+python-dotenv
